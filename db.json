@@ -1,0 +1,37 @@
+{
+  "incidencias": [
+    {
+      "id": "1",
+      "titulo": "Proyector del aula 204 sin señal HDMI",
+      "categoria": "Hardware",
+      "estado": "abierta",
+      "prioridad": "Alta",
+      "destacada": true,
+      "adjunto": "foto_cable.jpg"
+    },
+    {
+      "id": "2",
+      "titulo": "Error de permisos en Docker al levantar PostgreSQL",
+      "categoria": "Software",
+      "estado": "cerrada",
+      "prioridad": "Media",
+      "destacada": false,
+      "adjunto": null
+    },
+    {
+      "id": "Mk0k9-QHazo",
+      "titulo": "Sin internet en el laboratorio 2",
+      "categoria": "Red",
+      "estado": "abierta",
+      "prioridad": "Baja",
+      "destacada": false,
+      "adjunto": null
+    }
+  ],
+  "estado_servicio": {
+    "servidor": "Operativo",
+    "versionApi": "v2.4-JWT",
+    "latenciaMs": 18
+  },
+  "$schema": "./node_modules/json-server/schema.json"
+}

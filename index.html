@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestor de Incidencias - 2º DAW</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 25px auto; padding: 0 15px; background: #f8fafc; color: #0f172a; }
+    header.top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    .panel { background: #fff; padding: 18px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px; }
+    .fila { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input, select, button { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    button { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: 600; transition: opacity 0.15s; }
+    button:hover { opacity: 0.9; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secundario { background: #475569; }
+    .btn-exportar { background: #0d9488; }
+    .btn-warning { background: #d97706; }
+
+    /* Panel de métricas */
+    .metricas-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .metrica-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+    .metrica-titulo { font-size: 12px; color: #64748b; text-transform: uppercase; font-weight: 600; }
+    .metrica-valor { font-size: 22px; font-weight: 700; color: #0f172a; }
+
+    /* Grid y Tarjetas */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; transition: transform 0.15s, box-shadow 0.15s; position: relative; }
+    .card.destacada { border: 2px solid #f59e0b; background: #fffbeb; }
+    .card.cerrada { opacity: 0.65; background: #f1f5f9; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .badge { font-size: 12px; padding: 3px 8px; border-radius: 12px; background: #e0f2fe; color: #0369a1; font-weight: 600; }
+    .prio-Alta { background: #fee2e2; color: #b91c1c; }
+    .prio-Media { background: #fef3c7; color: #b45309; }
+    .prio-Baja { background: #dcfce7; color: #15803d; }
+
+    .acciones { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+    .acciones select { padding: 6px 8px; font-size: 13px; }
+    .btn-cerrar { background: #16a34a; padding: 7px 10px; font-size: 13px; }
+    .btn-borrar { background: #dc2626; padding: 7px 10px; font-size: 13px; }
+    .btn-destacar { background: #e2e8f0; color: #334155; padding: 7px 10px; font-size: 13px; }
+    .btn-destacar.activa { background: #f59e0b; color: #fff; }
+
+    .estado-msg { grid-column: 1 / -1; text-align: center; padding: 30px; background: #fff; border-radius: 8px; border: 1px dashed #cbd5e1; }
+    .skeleton { height: 150px; background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%); background-size: 200% 100%; animation: brillo 1.2s infinite; border-radius: 8px; }
+    @keyframes brillo { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* Toast de aviso / rollback */
+    .toast { position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: #fff; padding: 12px 18px; border-radius: 8px; font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; display: none; }
+    .toast.error { background: #b91c1c; }
+  </style>
+</head>
+<body>
+
+  <header class="top-bar">
+    <h1>🛠️ Gestor de Incidencias (2º DAW)</h1>
+    <div class="fila">
+      <button type="button" id="btnExportar" class="btn-exportar">📥 Exportar informe (.csv)</button>
+      <button type="button" id="btnSimular401" class="btn-warning" title="Simula una respuesta 401 Unauthorized">⚠️ Simular 401</button>
+      <button type="button" id="btnLogout" class="btn-secundario">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <!-- Panel de Métricas  -->
+  <section id="panelMetricas" class="metricas-grid">
+    <div class="metrica-card"><span class="metrica-titulo">Total</span><span class="metrica-valor">-</span></div>
+    <div class="metrica-card"><span class="metrica-titulo">Abiertas</span><span class="metrica-valor">-</span></div>
+    <div class="metrica-card"><span class="metrica-titulo">Cerradas</span><span class="metrica-valor">-</span></div>
+    <div class="metrica-card"><span class="metrica-titulo">Estado API</span><span class="metrica-valor">-</span></div>
+  </section>
+
+  <!-- Formulario de alta -->
+  <section class="panel">
+    <h3 style="margin-top: 0;">Nueva Incidencia</h3>
+    <form id="formIncidencia" class="fila">
+      <input type="text" name="titulo" placeholder="Describe el problema..." required style="flex: 2; min-width: 200px;">
+      <select name="categoria">
+        <option value="Hardware">Hardware</option>
+        <option value="Software">Software</option>
+        <option value="Red">Red</option>
+      </select>
+      <select name="prioridad">
+        <option value="Baja">Prioridad: Baja</option>
+        <option value="Media" selected>Prioridad: Media</option>
+        <option value="Alta">Prioridad: Alta</option>
+      </select>
+      <input type="file" name="archivo" accept="image/*,.pdf">
+      <button type="submit" id="btnCrear">Registrar</button>
+    </form>
+  </section>
+
+  <!-- Filtros Combinados + Buscador Inteligente -->
+  <section class="panel">
+    <div class="fila">
+      <input type="search" id="inputBuscar" placeholder="🔍 Buscar incidencias en tiempo real..." style="flex: 2; min-width: 220px;">
+      <select id="filtroEstado">
+        <option value="">Estado: Todas</option>
+        <option value="abierta">Abiertas</option>
+        <option value="cerrada">Cerradas</option>
+      </select>
+      <select id="filtroCategoria">
+        <option value="">Categoría: Todas</option>
+        <option value="Hardware">Hardware</option>
+        <option value="Software">Software</option>
+        <option value="Red">Red</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- Contenedor donde se pintan los 4 estados -->
+  <main id="grid" class="grid"></main>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Carga como Módulo ES -->
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
